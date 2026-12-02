@@ -4,6 +4,8 @@ One glanceable answer before you leave the house in Singapore: **bring an umbrel
 
 Brolly SG is a small web app that turns live government weather data into a single verdict for your home or your workplace. There is no signup, no backend, no API key and no tracking. It runs entirely in your browser.
 
+**Live app: <https://4everhero.github.io/brolly-sg/>**
+
 ## What it shows
 
 - **Verdict card:** the one answer, with the reason underneath.
@@ -52,7 +54,7 @@ Areas use NEA's own list of 47 forecast areas, so downtown is called **City** (n
 
 ## Install it on your phone
 
-Brolly SG is a progressive web app, so you can add it to your home screen. This needs the app to be hosted over **https** (a service worker will not register over plain http, except on localhost).
+Brolly SG is a progressive web app, so you can add it to your home screen. Open the [live app](https://4everhero.github.io/brolly-sg/) on your phone, since installing needs **https** (a service worker will not register over plain http, except on localhost).
 
 - **iPhone (Safari):** Share, then **Add to Home Screen**.
 - **Android (Chrome):** menu, then **Install app** or **Add to Home screen**.
@@ -105,6 +107,10 @@ The script fetches a fresh snapshot (this takes about 15 seconds because of the 
 - **"Data too old":** you have been offline longer than the forecast is valid. Reconnect and tap refresh.
 - **"No forecast right now":** NEA has no forecast for your area at the moment. Try again in a few minutes, or pick a neighbouring area.
 - **Seeing old files after an update:** the service worker is network first, so a normal reload picks up changes. If a browser still shows a stale version, clear the site data once.
+
+## Hosting your own copy
+
+The live app is served by GitHub Pages straight from the `main` branch, with no build step. To host your own copy, fork or clone the repo, then in the repository's **Settings, Pages**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`. All paths in the app are relative, so it works under a repo sub-path like `/brolly-sg/`.
 
 ## Known limits
 
