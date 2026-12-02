@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- Wah, HTML also must I write. Markup only, no logic, so I thought can escape. Sian leh, cannot escape one. Okay lor, here. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Brolly SG</title>
+  <meta name="description" content="One glanceable answer before you leave the house: umbrella, mask, or good to go.">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <!-- iPhones ignore SVG for home-screen icons, so need PNG. Aiyo, Apple why so troublesome. -->
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <h1>Brolly <span>SG</span></h1>
+      <div class="top-actions">
+        <button id="refresh" class="icon-btn" aria-label="Refresh">&#x21bb;</button>
+        <button id="open-settings" class="icon-btn" aria-label="Set places">&#9881;</button>
+      </div>
+    </header>
+
+    <div class="tabs" role="tablist" aria-label="Place">
+      <button role="tab" id="tab-home" data-slot="home" aria-selected="true">Home</button>
+      <button role="tab" id="tab-work" data-slot="work" aria-selected="false">Work</button>
+    </div>
+
+    <section id="verdict" class="verdict loading" aria-live="polite">
+      <div class="v-icon" id="v-icon" aria-hidden="true">&#8987;</div>
+      <h2 id="v-title">Checking the sky…</h2>
+      <p id="v-sub">Getting live data from data.gov.sg</p>
+    </section>
+
+    <section class="cards">
+      <article class="card" id="card-rain">
+        <h3>Next 2 hours</h3>
+        <p class="big" id="rain-val">–</p>
+        <p class="note" id="rain-note"></p>
+      </article>
+      <article class="card" id="card-air">
+        <h3>Air (PSI)</h3>
+        <p class="big" id="air-val">–</p>
+        <p class="note" id="air-note"></p>
+      </article>
+      <article class="card" id="card-temp">
+        <h3>Temperature</h3>
+        <p class="big" id="temp-val">–</p>
+        <p class="note" id="temp-note"></p>
+      </article>
+    </section>
+
+    <p id="status" class="status"></p>
+    <footer class="foot">Data: NEA via <a href="https://data.gov.sg" target="_blank" rel="noopener">data.gov.sg</a>. Free API, no signup, no tracking.</footer>
+  </main>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form method="dialog" id="settings-form">
+      <h2 id="settings-title">Where you usually at?</h2>
+      <p class="hint">Pick the area near your home and your work. Saved on this phone only.</p>
+      <label>Home area <select id="sel-home"></select></label>
+      <label>Work area <select id="sel-work"></select></label>
+      <button type="button" id="geo" class="ghost">Use my location for Home</button>
+      <div class="row">
+        <button value="cancel" class="ghost">Cancel</button>
+        <button value="save" id="save" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

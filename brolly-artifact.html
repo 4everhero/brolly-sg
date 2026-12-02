@@ -1,0 +1,554 @@
+<meta charset="utf-8">
+<title>Brolly SG</title>
+<style>
+/* Aiyo, why must dark mode also need to do... CSS very sian leh. But okay lor. */
+:root {
+  --bg: #f4f6fb;
+  --surface: #ffffff;
+  --text: #0f172a;
+  --muted: #5b6577;
+  --border: #e2e6ef;
+  --accent: #2563eb;
+  --rain: #1d4ed8;
+  --rain-bg: #dbeafe;
+  --air: #92400e; /* review fix: #b45309 was 4.3:1 on the page background, below the 4.5:1 minimum */
+  --air-bg: #fef3c7;
+  --ok: #047857;
+  --ok-bg: #d1fae5;
+  --load-bg: #e5e9f2;
+  --radius: 18px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1020; --surface: #151b2e; --text: #eef2fb; --muted: #9aa5bd; --border: #26304a;
+    --accent: #7aa2ff; --rain: #bfd4ff; --rain-bg: #1e3a8a; --air: #fcd9a0; --air-bg: #78350f;
+    --ok: #a7f3d0; --ok-bg: #064e3b; --load-bg: #1b2238;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1020; --surface: #151b2e; --text: #eef2fb; --muted: #9aa5bd; --border: #26304a;
+  --accent: #7aa2ff; --rain: #bfd4ff; --rain-bg: #1e3a8a; --air: #fcd9a0; --air-bg: #78350f;
+  --ok: #a7f3d0; --ok-bg: #064e3b; --load-bg: #1b2238;
+}
+
+* { box-sizing: border-box; }
+html { color-scheme: light dark; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.app { max-width: 480px; margin: 0 auto; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
+
+.top { display: flex; align-items: center; justify-content: space-between; padding: 4px 0 12px; }
+h1 { margin: 0; font-size: 1.4rem; letter-spacing: -0.02em; }
+h1 span { color: var(--accent); }
+.top-actions { display: flex; gap: 8px; }
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); font-size: 1.15rem; cursor: pointer;
+}
+.icon-btn.spin { animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--load-bg); border-radius: 14px; margin-bottom: 14px; }
+.tabs button {
+  border: 0; background: transparent; color: var(--muted); padding: 10px; border-radius: 10px;
+  font: inherit; font-weight: 600; cursor: pointer; min-height: 44px;
+}
+.tabs button[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+.verdict { border-radius: 24px; padding: 28px 22px; text-align: center; transition: background .25s; }
+.verdict .v-icon { font-size: 3.6rem; line-height: 1; margin-bottom: 8px; }
+.verdict h2 { margin: 0 0 6px; font-size: 1.9rem; letter-spacing: -0.02em; }
+.verdict p { margin: 0; font-size: 1rem; }
+.verdict.loading { background: var(--load-bg); color: var(--muted); }
+.verdict.rain { background: var(--rain-bg); color: var(--rain); }
+.verdict.air { background: var(--air-bg); color: var(--air); }
+.verdict.ok { background: var(--ok-bg); color: var(--ok); }
+.verdict.error { background: var(--load-bg); color: var(--text); }
+
+.cards { display: grid; gap: 10px; margin-top: 14px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+.card h3 { margin: 0; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.card .big { margin: 4px 0 0; font-size: 1.35rem; font-weight: 650; }
+.card .note { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+.card.flag { border-color: var(--accent); }
+
+.status { min-height: 1.4em; margin: 14px 4px 0; color: var(--muted); font-size: .85rem; text-align: center; }
+.status.warn { color: var(--air); }
+.foot { margin: 8px 4px 0; text-align: center; color: var(--muted); font-size: .78rem; }
+.foot a { color: inherit; }
+
+dialog { border: 0; border-radius: 22px; padding: 22px; width: min(92vw, 420px); background: var(--surface); color: var(--text); }
+dialog::backdrop { background: rgba(0,0,0,.5); }
+dialog h2 { margin: 0 0 4px; font-size: 1.2rem; }
+.hint { margin: 0 0 14px; color: var(--muted); font-size: .9rem; }
+label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 12px; }
+select { display: block; width: 100%; margin-top: 4px; padding: 12px; font: inherit; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+.row { display: flex; gap: 10px; margin-top: 16px; }
+.row button { flex: 1; }
+.primary, .ghost { padding: 12px; border-radius: 12px; font: inherit; font-weight: 600; cursor: pointer; min-height: 44px; }
+.primary { border: 0; background: var(--accent); color: #fff; }
+.ghost { border: 1px solid var(--border); background: transparent; color: var(--text); width: 100%; }
+.row .ghost { width: auto; }
+
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .icon-btn.spin { animation: none; } .verdict { transition: none; } }
+
+</style>
+
+  <main class="app">
+    <header class="top">
+      <h1>Brolly <span>SG</span></h1>
+      <div class="top-actions">
+        <button id="refresh" class="icon-btn" aria-label="Refresh">&#x21bb;</button>
+        <button id="open-settings" class="icon-btn" aria-label="Set places">&#9881;</button>
+      </div>
+    </header>
+
+    <div class="tabs" role="tablist" aria-label="Place">
+      <button role="tab" id="tab-home" data-slot="home" aria-selected="true">Home</button>
+      <button role="tab" id="tab-work" data-slot="work" aria-selected="false">Work</button>
+    </div>
+
+    <section id="verdict" class="verdict loading" aria-live="polite">
+      <div class="v-icon" id="v-icon" aria-hidden="true">&#8987;</div>
+      <h2 id="v-title">Checking the sky…</h2>
+      <p id="v-sub">Getting live data from data.gov.sg</p>
+    </section>
+
+    <section class="cards">
+      <article class="card" id="card-rain">
+        <h3>Next 2 hours</h3>
+        <p class="big" id="rain-val">–</p>
+        <p class="note" id="rain-note"></p>
+      </article>
+      <article class="card" id="card-air">
+        <h3>Air (PSI)</h3>
+        <p class="big" id="air-val">–</p>
+        <p class="note" id="air-note"></p>
+      </article>
+      <article class="card" id="card-temp">
+        <h3>Temperature</h3>
+        <p class="big" id="temp-val">–</p>
+        <p class="note" id="temp-note"></p>
+      </article>
+    </section>
+
+    <p id="status" class="status"></p>
+    <footer class="foot">Data: NEA via <a href="https://data.gov.sg" target="_blank" rel="noopener">data.gov.sg</a>. Free API, no signup, no tracking.</footer>
+  </main>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form method="dialog" id="settings-form">
+      <h2 id="settings-title">Where you usually at?</h2>
+      <p class="hint">Pick the area near your home and your work. Saved on this phone only.</p>
+      <label>Home area <select id="sel-home"></select></label>
+      <label>Work area <select id="sel-work"></select></label>
+      <div class="row">
+        <button value="cancel" class="ghost">Cancel</button>
+        <button value="save" id="save" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+<script>window.BROLLY_SNAPSHOT = {"two-hr-forecast":{"t":1796190411692,"data":{"area_metadata":[{"name":"Ang Mo Kio","label_location":{"latitude":1.375,"longitude":103.839}},{"name":"Bedok","label_location":{"latitude":1.321,"longitude":103.924}},{"name":"Bishan","label_location":{"latitude":1.350772,"longitude":103.839}},{"name":"Boon Lay","label_location":{"latitude":1.304,"longitude":103.701}},{"name":"Bukit Batok","label_location":{"latitude":1.353,"longitude":103.754}},{"name":"Bukit Merah","label_location":{"latitude":1.277,"longitude":103.819}},{"name":"Bukit Panjang","label_location":{"latitude":1.362,"longitude":103.77195}},{"name":"Bukit Timah","label_location":{"latitude":1.325,"longitude":103.791}},{"name":"Central Water Catchment","label_location":{"latitude":1.38,"longitude":103.805}},{"name":"Changi","label_location":{"latitude":1.357,"longitude":103.987}},{"name":"Choa Chu Kang","label_location":{"latitude":1.377,"longitude":103.745}},{"name":"City","label_location":{"latitude":1.292,"longitude":103.844}},{"name":"Clementi","label_location":{"latitude":1.315,"longitude":103.76}},{"name":"Geylang","label_location":{"latitude":1.318,"longitude":103.884}},{"name":"Hougang","label_location":{"latitude":1.361218,"longitude":103.886}},{"name":"Jalan Bahar","label_location":{"latitude":1.347,"longitude":103.67}},{"name":"Jurong East","label_location":{"latitude":1.326,"longitude":103.737}},{"name":"Jurong Island","label_location":{"latitude":1.266,"longitude":103.699}},{"name":"Jurong West","label_location":{"latitude":1.34039,"longitude":103.705}},{"name":"Kallang","label_location":{"latitude":1.312,"longitude":103.862}},{"name":"Lim Chu Kang","label_location":{"latitude":1.423,"longitude":103.717332}},{"name":"Mandai","label_location":{"latitude":1.419,"longitude":103.812}},{"name":"Marine Parade","label_location":{"latitude":1.297,"longitude":103.891}},{"name":"Novena","label_location":{"latitude":1.327,"longitude":103.826}},{"name":"Pasir Ris","label_location":{"latitude":1.37,"longitude":103.948}},{"name":"Paya Lebar","label_location":{"latitude":1.358,"longitude":103.914}},{"name":"Pioneer","label_location":{"latitude":1.315,"longitude":103.675}},{"name":"Pulau Tekong","label_location":{"latitude":1.403,"longitude":104.053}},{"name":"Pulau Ubin","label_location":{"latitude":1.404,"longitude":103.96}},{"name":"Punggol","label_location":{"latitude":1.401,"longitude":103.904}},{"name":"Queenstown","label_location":{"latitude":1.291,"longitude":103.78576}},{"name":"Seletar","label_location":{"latitude":1.404,"longitude":103.869}},{"name":"Sembawang","label_location":{"latitude":1.445,"longitude":103.818495}},{"name":"Sengkang","label_location":{"latitude":1.384,"longitude":103.891443}},{"name":"Sentosa","label_location":{"latitude":1.243,"longitude":103.832}},{"name":"Serangoon","label_location":{"latitude":1.357,"longitude":103.865}},{"name":"Southern Islands","label_location":{"latitude":1.208,"longitude":103.842}},{"name":"Sungei Kadut","label_location":{"latitude":1.413,"longitude":103.756}},{"name":"Tampines","label_location":{"latitude":1.345,"longitude":103.944}},{"name":"Tanglin","label_location":{"latitude":1.308,"longitude":103.813}},{"name":"Tengah","label_location":{"latitude":1.374,"longitude":103.715}},{"name":"Toa Payoh","label_location":{"latitude":1.334304,"longitude":103.856327}},{"name":"Tuas","label_location":{"latitude":1.294947,"longitude":103.635}},{"name":"Western Islands","label_location":{"latitude":1.205926,"longitude":103.746}},{"name":"Western Water Catchment","label_location":{"latitude":1.405,"longitude":103.689}},{"name":"Woodlands","label_location":{"latitude":1.432,"longitude":103.786528}},{"name":"Yishun","label_location":{"latitude":1.418,"longitude":103.839}}],"items":[{"valid_period":{"start":"2026-12-02T13:30:00+08:00","end":"2026-12-02T15:30:00+08:00","text":"1.30 pm to 3.30 pm"},"forecasts":[{"area":"Ang Mo Kio","forecast":"Partly Cloudy (Day)"},{"area":"Bedok","forecast":"Partly Cloudy (Day)"},{"area":"Bishan","forecast":"Partly Cloudy (Day)"},{"area":"Boon Lay","forecast":"Partly Cloudy (Day)"},{"area":"Bukit Batok","forecast":"Partly Cloudy (Day)"},{"area":"Bukit Merah","forecast":"Partly Cloudy (Day)"},{"area":"Bukit Panjang","forecast":"Partly Cloudy (Day)"},{"area":"Bukit Timah","forecast":"Partly Cloudy (Day)"},{"area":"Central Water Catchment","forecast":"Partly Cloudy (Day)"},{"area":"Changi","forecast":"Partly Cloudy (Day)"},{"area":"Choa Chu Kang","forecast":"Partly Cloudy (Day)"},{"area":"City","forecast":"Partly Cloudy (Day)"},{"area":"Clementi","forecast":"Partly Cloudy (Day)"},{"area":"Geylang","forecast":"Partly Cloudy (Day)"},{"area":"Hougang","forecast":"Partly Cloudy (Day)"},{"area":"Jalan Bahar","forecast":"Partly Cloudy (Day)"},{"area":"Jurong East","forecast":"Partly Cloudy (Day)"},{"area":"Jurong Island","forecast":"Partly Cloudy (Day)"},{"area":"Jurong West","forecast":"Partly Cloudy (Day)"},{"area":"Kallang","forecast":"Partly Cloudy (Day)"},{"area":"Lim Chu Kang","forecast":"Partly Cloudy (Day)"},{"area":"Mandai","forecast":"Partly Cloudy (Day)"},{"area":"Marine Parade","forecast":"Partly Cloudy (Day)"},{"area":"Novena","forecast":"Partly Cloudy (Day)"},{"area":"Pasir Ris","forecast":"Partly Cloudy (Day)"},{"area":"Paya Lebar","forecast":"Partly Cloudy (Day)"},{"area":"Pioneer","forecast":"Partly Cloudy (Day)"},{"area":"Pulau Tekong","forecast":"Partly Cloudy (Day)"},{"area":"Pulau Ubin","forecast":"Partly Cloudy (Day)"},{"area":"Punggol","forecast":"Partly Cloudy (Day)"},{"area":"Queenstown","forecast":"Partly Cloudy (Day)"},{"area":"Seletar","forecast":"Partly Cloudy (Day)"},{"area":"Sembawang","forecast":"Partly Cloudy (Day)"},{"area":"Sengkang","forecast":"Partly Cloudy (Day)"},{"area":"Sentosa","forecast":"Partly Cloudy (Day)"},{"area":"Serangoon","forecast":"Partly Cloudy (Day)"},{"area":"Southern Islands","forecast":"Partly Cloudy (Day)"},{"area":"Sungei Kadut","forecast":"Partly Cloudy (Day)"},{"area":"Tampines","forecast":"Partly Cloudy (Day)"},{"area":"Tanglin","forecast":"Partly Cloudy (Day)"},{"area":"Tengah","forecast":"Partly Cloudy (Day)"},{"area":"Toa Payoh","forecast":"Partly Cloudy (Day)"},{"area":"Tuas","forecast":"Partly Cloudy (Day)"},{"area":"Western Islands","forecast":"Partly Cloudy (Day)"},{"area":"Western Water Catchment","forecast":"Partly Cloudy (Day)"},{"area":"Woodlands","forecast":"Partly Cloudy (Day)"},{"area":"Yishun","forecast":"Partly Cloudy (Day)"}]}]}},"psi":{"t":1796190414771,"data":{"regionMetadata":[{"name":"north","labelLocation":{"latitude":1.41803,"longitude":103.82}},{"name":"south","labelLocation":{"latitude":1.29587,"longitude":103.82}},{"name":"east","labelLocation":{"latitude":1.35735,"longitude":103.94}},{"name":"west","labelLocation":{"latitude":1.35735,"longitude":103.7}},{"name":"central","labelLocation":{"latitude":1.35735,"longitude":103.82}}],"items":[{"readings":{"psi_twenty_four_hourly":{"north":37,"south":38,"west":39,"east":47,"central":38},"pm25_twenty_four_hourly":{"north":9,"south":9,"west":9,"east":11,"central":9}}}]}},"air-temperature":{"t":1796190417855,"data":{"stations":[{"id":"S109","deviceId":"S109","name":"Ang Mo Kio Avenue 5","location":{"latitude":1.3793,"longitude":103.85}},{"id":"S106","deviceId":"S106","name":"Jalan Noordin (Pulau Ubin)","location":{"latitude":1.4168,"longitude":103.9673}},{"id":"S117","deviceId":"S117","name":"Banyan Road (Jurong Island)","location":{"latitude":1.2542,"longitude":103.6741}},{"id":"S910","deviceId":"S910","name":"S910","location":{"latitude":1.31183,"longitude":103.95438}},{"id":"S104","deviceId":"S104","name":"Woodlands Avenue 9","location":{"latitude":1.4439,"longitude":103.7854}},{"id":"S115","deviceId":"S115","name":"Tuas South Avenue 3","location":{"latitude":1.2938,"longitude":103.6184}},{"id":"S116","deviceId":"S116","name":"Pasir Panjang Terminal","location":{"latitude":1.2824,"longitude":103.7545}},{"id":"S102","deviceId":"S102","name":"Semakau Island","location":{"latitude":1.1902,"longitude":103.7657}},{"id":"S80","deviceId":"S80","name":"Sembawang Meteorological Station","location":{"latitude":1.4247,"longitude":103.8201}},{"id":"S50","deviceId":"S50","name":"Clementi Road","location":{"latitude":1.3318,"longitude":103.7762}},{"id":"S44","deviceId":"S44","name":"Nanyang Avenue","location":{"latitude":1.3458,"longitude":103.6817}},{"id":"S43","deviceId":"S43","name":"Kim Chuan Road","location":{"latitude":1.3406,"longitude":103.8882}},{"id":"S24","deviceId":"S24","name":"Changi Meteorological Station","location":{"latitude":1.3678,"longitude":103.9823}},{"id":"S23","deviceId":"S23","name":"Tengah Meteorological Station","location":{"latitude":1.3858,"longitude":103.7119}},{"id":"S06","deviceId":"S06","name":"Paya Lebar Meteorological Station","location":{"latitude":1.357,"longitude":103.904}},{"id":"S111","deviceId":"S111","name":"Scotts Road","location":{"latitude":1.3106,"longitude":103.8365}},{"id":"S121","deviceId":"S121","name":"Old Choa Chu Kang Road","location":{"latitude":1.3738,"longitude":103.7217}}],"readings":[{"timestamp":"2026-12-02T13:43:00+08:00","data":[{"stationId":"S109","value":33.5},{"stationId":"S106","value":31.9},{"stationId":"S117","value":31},{"stationId":"S910","value":30.7},{"stationId":"S104","value":34.8},{"stationId":"S115","value":30.8},{"stationId":"S116","value":30.6},{"stationId":"S102","value":29.8},{"stationId":"S80","value":33.9},{"stationId":"S50","value":33.2},{"stationId":"S44","value":32.9},{"stationId":"S43","value":33.1},{"stationId":"S24","value":32.8},{"stationId":"S23","value":32.4},{"stationId":"S06","value":34.2},{"stationId":"S111","value":31.9},{"stationId":"S121","value":32.9}]}]}}};</script>
+<script>
+// Brolly SG: one glanceable answer before you leave the house.
+// Data: NEA real-time feeds on data.gov.sg (free, no key, CORS open).
+//
+// Aiyo, code review again?! I already write until so tired, now must find my own mistakes. Sian leh.
+// Cannot lah, I really not good at this one. But okay okay, fix lor. Don't scold me ah.
+
+const BASE = 'https://api-open.data.gov.sg/v2/real-time/api';
+const TTL_MS = 5 * 60 * 1000; // data.gov.sg rate-limit us one, so cache 5 min. Stingy sia.
+const FETCH_TIMEOUT_MS = 10000; // Review fix: no timeout before, bad signal in the MRT tunnel = hang forever. Aiyo.
+// Review fix: the artifact version injects a labelled snapshot here, because its sandbox block the API. Normal app: empty.
+const SNAPSHOT = window.BROLLY_SNAPSHOT || {};
+const $ = (id) => document.getElementById(id);
+
+// ---------- tiny storage helper (private browsing can throw, so wrap lor) ----------
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* cannot save, never mind */ } },
+};
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- API layer ----------
+// Returns { data, t, stale, snapshot? }. Falls back to old cache (then snapshot) if network or rate limit fails.
+async function fetchApi(name, { force = false } = {}) {
+  const key = 'cache:' + name;
+  const cached = store.get(key, null);
+  if (!force && cached && Date.now() - cached.t < TTL_MS) return { data: cached.data, t: cached.t, stale: false };
+
+  let rateLimited = false; // review fix: remember WHY we failed, so the status line can tell the truth
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
+    try {
+      const res = await fetch(`${BASE}/${name}`, { signal: ctrl.signal });
+      const json = await res.json().catch(() => null);
+      if (json && json.code === 0 && json.data) {
+        const t = Date.now();
+        store.set(key, { t, data: json.data });
+        return { data: json.data, t, stale: false };
+      }
+      if ((json && json.code === 24) || res.status === 429) {
+        rateLimited = true;
+        // Review fix: before this, we sat and waited 30 sec even when we already have cache to show. Silly.
+        if (cached) break;
+        setStatus('Server say too many people, waiting 10 sec then try again…');
+        await sleep(10500);
+        continue;
+      }
+      break;
+    } catch {
+      break; // offline, timeout, or blocked lah
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  const reason = rateLimited ? 'rate' : 'offline';
+  if (cached) return { data: cached.data, t: cached.t, stale: true, reason };
+  if (SNAPSHOT[name]) return { data: SNAPSHOT[name].data, t: SNAPSHOT[name].t, stale: true, snapshot: true, reason };
+  throw new Error('Cannot get ' + name);
+}
+
+// ---------- geo helpers ----------
+function distSq(a, b) {
+  // Singapore so small, flat-earth maths enough lah.
+  const dLat = a.latitude - b.latitude;
+  const dLon = (a.longitude - b.longitude) * Math.cos((a.latitude * Math.PI) / 180);
+  return dLat * dLat + dLon * dLon;
+}
+function nearest(items, point, getLoc) {
+  let best = null, bestD = Infinity;
+  for (const it of items) {
+    const loc = getLoc(it);
+    if (!loc) continue;
+    const d = distSq(loc, point);
+    if (d < bestD) { best = it; bestD = d; }
+  }
+  return best;
+}
+
+// ---------- state ----------
+const SLOTS = ['home', 'work'];
+const DEFAULT_PLACES = { home: 'Ang Mo Kio', work: 'City' }; // NEA call Downtown Core "City". Aiyo.
+
+const state = {
+  areas: [], // [{name, label_location}]
+  places: store.get('places', null), // {home, work}
+  slot: SLOTS.includes(store.get('slot', 'home')) ? store.get('slot', 'home') : 'home', // Review fix: validate saved slot
+  forecast: null, psi: null, temp: null, // each {data,t,stale,snapshot}
+  loading: false,
+};
+
+// ---------- interpretation ----------
+const RAIN_RE = /rain|shower|thunder/i;
+const HEAVY_RE = /heavy|thunder/i;
+// Review fix: "Slightly Hazy" used to trigger "Wear a mask" even with PSI 38. Only full "Hazy" does now.
+const HAZY_RE = /(^|\s)hazy/i;
+const SLIGHT_RE = /slightly/i;
+
+function psiBand(v) {
+  if (v <= 50) return 'Good';
+  if (v <= 100) return 'Moderate';
+  if (v <= 200) return 'Unhealthy';
+  if (v <= 300) return 'Very unhealthy';
+  return 'Hazardous';
+}
+
+function validPlaces(p) {
+  return !!p && SLOTS.every((s) => state.areas.some((a) => a.name === p[s]));
+}
+
+function currentArea() {
+  const name = state.places && state.places[state.slot];
+  return state.areas.find((a) => a.name === name) || null;
+}
+
+// Review fix: all three readers now return null when the feed is empty or half-baked,
+// instead of throwing and killing the whole render. Government API also can have bad day one.
+function readForecast(area) {
+  const item = state.forecast.data.items && state.forecast.data.items[0];
+  if (!item) return null;
+  const f = (item.forecasts || []).find((x) => x.area === area.name);
+  // Review fix: used to return the text 'No forecast' here, which matches no rain word, so verdict said "Good to go".
+  // Wah, telling people "no rain" when we got no idea. Now null, and render() says so honestly.
+  if (!f || !f.forecast) return null;
+  return { text: f.forecast, window: item.valid_period && item.valid_period.text };
+}
+
+function readPsi(area) {
+  const d = state.psi.data;
+  const item = d.items && d.items[d.items.length - 1];
+  if (!item || !d.regionMetadata) return null;
+  const region = nearest(d.regionMetadata, area.label_location, (r) => r.labelLocation);
+  if (!region) return null;
+  const value = item.readings.psi_twenty_four_hourly && item.readings.psi_twenty_four_hourly[region.name];
+  const pm25 = item.readings.pm25_twenty_four_hourly && item.readings.pm25_twenty_four_hourly[region.name];
+  if (!Number.isFinite(value)) return null;
+  return { value, pm25, region: region.name };
+}
+
+function readTemp(area) {
+  const d = state.temp.data;
+  const reading = d.readings && d.readings[d.readings.length - 1];
+  if (!reading || !reading.data || !d.stations) return null;
+  const withValue = d.stations.filter((s) => reading.data.some((r) => r.stationId === s.id && Number.isFinite(r.value)));
+  const st = nearest(withValue, area.label_location, (s) => s.location);
+  if (!st) return null;
+  return { value: reading.data.find((r) => r.stationId === st.id).value, station: st.name };
+}
+
+// ---------- render ----------
+function setStatus(msg, warn = false) {
+  const el = $('status');
+  el.textContent = msg;
+  el.classList.toggle('warn', warn);
+}
+
+function setVerdict(kind, icon, title, sub) {
+  const el = $('verdict');
+  el.className = 'verdict ' + kind;
+  $('v-icon').textContent = icon;
+  $('v-title').textContent = title;
+  $('v-sub').textContent = sub;
+}
+
+// Review fix: used to print "4320 min ago". Nobody count minutes for three days lah.
+function minutesAgo(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m <= 0) return 'just now';
+  if (m === 1) return '1 min ago';
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return h === 1 ? '1 hour ago' : `${h} hours ago`;
+  const d = Math.round(h / 24);
+  return d === 1 ? '1 day ago' : `${d} days ago`;
+}
+
+// Review fix: saved data was shown with a confident verdict no matter how old. Forecast is only good for its 2-hour
+// window, so once offline data is past that (or older than 2 hours if no window given), do not give a verdict from it.
+// Fresh data and the labelled demo snapshot are not affected.
+const MAX_AGE_MS = 2 * 60 * 60 * 1000;
+function isExpired(x, validEnd) {
+  if (!x || !x.stale || x.snapshot) return false;
+  const end = validEnd ? Date.parse(validEnd) : NaN;
+  return Number.isFinite(end) ? Date.now() > end : Date.now() - x.t > MAX_AGE_MS;
+}
+
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function setUnavailable(valId, noteId, cardId, what) {
+  $(valId).textContent = 'Not available';
+  $(noteId).textContent = what;
+  $(cardId).classList.remove('flag');
+}
+
+function render() {
+  for (const s of SLOTS) $('tab-' + s).setAttribute('aria-selected', String(s === state.slot));
+  const area = currentArea();
+  if (!area) return; // places not set yet, the settings dialog is handling it
+
+  let rainy = false, heavy = false, hazy = false, psiVal = null, tempVal = null;
+  let forecastTxt = null, haveForecast = false;
+
+  const fItem = state.forecast && state.forecast.data.items && state.forecast.data.items[0];
+  const fcExpired = !!state.forecast && isExpired(state.forecast, fItem && fItem.valid_period && fItem.valid_period.end);
+  const f = state.forecast && !fcExpired ? readForecast(area) : null;
+  let noVerdict = null; // why we cannot give a verdict: [title, sub]
+  if (f) {
+    haveForecast = true;
+    forecastTxt = f.text;
+    rainy = RAIN_RE.test(f.text);
+    heavy = HEAVY_RE.test(f.text);
+    hazy = HAZY_RE.test(f.text) && !SLIGHT_RE.test(f.text);
+    $('rain-val').textContent = f.text.replace(/\s*\((Day|Night)\)/, '');
+    $('rain-note').textContent = `${area.name}${f.window ? ', ' + f.window : ''}`;
+    $('card-rain').classList.toggle('flag', rainy);
+  } else if (fcExpired) {
+    setUnavailable('rain-val', 'rain-note', 'card-rain', `Saved forecast is from ${minutesAgo(state.forecast.t)}.`);
+    noVerdict = ['Data too old', `Last forecast was ${minutesAgo(state.forecast.t)}. Reconnect and tap refresh.`];
+  } else if (state.forecast) {
+    setUnavailable('rain-val', 'rain-note', 'card-rain', `No forecast for ${area.name} right now.`);
+    noVerdict = ['No forecast right now', `NEA has no forecast for ${area.name} at the moment. Try refresh in a few minutes.`];
+  }
+
+  const psiExpired = !!state.psi && isExpired(state.psi);
+  const p = state.psi && !psiExpired ? readPsi(area) : null;
+  if (p) {
+    psiVal = p.value;
+    $('air-val').textContent = `${p.value} · ${psiBand(p.value)}`;
+    $('air-note').textContent = `${cap(p.region)} region${Number.isFinite(p.pm25) ? `, PM2.5 24h: ${p.pm25} µg/m³` : ''}`;
+    $('card-air').classList.toggle('flag', p.value > 100);
+  } else if (state.psi) {
+    // Review fix: used to show "undefined · Hazardous". Wah, scare people for nothing.
+    setUnavailable('air-val', 'air-note', 'card-air', psiExpired ? 'Saved air reading is too old.' : 'No PSI reading for your region now.');
+  }
+
+  const tempExpired = !!state.temp && isExpired(state.temp);
+  const t = state.temp && !tempExpired ? readTemp(area) : null;
+  if (t) {
+    tempVal = t.value;
+    $('temp-val').textContent = `${t.value.toFixed(1)} °C`;
+    $('temp-note').textContent = `${t.station}${t.value >= 33 ? ' · hot, drink more water' : ''}`;
+    $('card-temp').classList.toggle('flag', t.value >= 33);
+  } else if (state.temp) {
+    setUnavailable('temp-val', 'temp-note', 'card-temp', tempExpired ? 'Saved reading is too old.' : 'No temperature reading now.');
+  }
+
+  // The verdict: one answer. Rain beats mask beats "ok".
+  if (haveForecast) {
+    const where = `near ${area.name}`;
+    const demo = [state.forecast, state.psi, state.temp].some((x) => x && x.snapshot) ? 'Demo data. ' : '';
+    if (rainy) {
+      setVerdict('rain', '☔', 'Bring an umbrella',
+        demo + (heavy ? `${forecastTxt} ${where}. Heavy one, maybe wait it out.` : `${forecastTxt} ${where} in the next 2 hours.`));
+    } else if ((psiVal !== null && psiVal > 100) || hazy) {
+      // Review fix: the reason now matches the real cause, no more "Hazy" + "PSI 38 (Good)" nonsense.
+      const why = psiVal !== null && psiVal > 100
+        ? `PSI ${psiVal} (${psiBand(psiVal)}).`
+        : `Forecast is ${forecastTxt.replace(/\s*\((Day|Night)\)/, '').toLowerCase()} ${where}.`;
+      setVerdict('air', '😷', 'Wear a mask', `${demo}${why} Limit time outdoors.`);
+    } else {
+      const hot = tempVal !== null && tempVal >= 33 ? ' It is hot, bring water.' : '';
+      setVerdict('ok', '🚶', 'Good to go', `${demo}No rain expected ${where}.${hot}`);
+    }
+  } else if (noVerdict) {
+    // Also replaces the old verdict, so switching Home/Work cannot leave the other place's answer on screen.
+    setVerdict('error', '📡', noVerdict[0], noVerdict[1]);
+  }
+
+  const times = [state.forecast, state.psi, state.temp].filter(Boolean);
+  if (times.length) {
+    const oldest = Math.min(...times.map((x) => x.t));
+    const stale = times.some((x) => x.stale);
+    if (times.some((x) => x.snapshot)) {
+      // Review fix: label had a clock time but no date, so an old snapshot looked fresh. Date added.
+      const when = new Date(oldest).toLocaleString('en-SG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Singapore' });
+      setStatus(`Demo snapshot from ${when} SGT. This view cannot reach the live feed, so do not use it for today's weather.`, true);
+    } else {
+      // Review fix: tapping Refresh too fast gets "rate limited", which used to say "Offline?" even with full signal.
+      const busy = times.some((x) => x.stale && x.reason === 'rate');
+      setStatus(!stale ? `Updated ${minutesAgo(oldest)}`
+        : busy ? `Server is busy, so showing saved data from ${minutesAgo(oldest)}. Try refresh again in a minute.`
+        : `Offline? Showing saved data from ${minutesAgo(oldest)}.`, stale);
+    }
+  }
+}
+
+// ---------- loading ----------
+async function load({ force = false } = {}) {
+  if (state.loading) return;
+  state.loading = true;
+  $('refresh').classList.add('spin');
+  try {
+    // One by one only, parallel will trigger rate limit. Learnt the hard way. Siao.
+    state.forecast = await fetchApi('two-hr-forecast', { force });
+    state.areas = (state.forecast.data.area_metadata || []).filter((a) => a && a.name && a.label_location);
+    // Review fix: saved place that is not in the feed (NEA rename an area, or bad storage) used to leave the screen stuck.
+    if (!validPlaces(state.places)) {
+      const keep = state.places || {};
+      state.places = {
+        home: state.areas.some((a) => a.name === keep.home) ? keep.home : DEFAULT_PLACES.home,
+        work: state.areas.some((a) => a.name === keep.work) ? keep.work : DEFAULT_PLACES.work,
+      };
+      if (!validPlaces(state.places)) state.places = { home: state.areas[0].name, work: state.areas[0].name };
+      // Review fix: do NOT save these yet. Saved only when the dialog is closed (Save or Esc), so a reload
+      // before confirming still asks again, instead of quietly keeping Ang Mo Kio forever. Aiyo.
+      openSettings(); // the app already works behind it using these in-memory defaults
+    }
+    render();
+    try { state.psi = await fetchApi('psi', { force }); render(); } catch { setStatus('Air data not available now.', true); }
+    try { state.temp = await fetchApi('air-temperature', { force }); render(); } catch { setStatus('Temperature not available now.', true); }
+  } catch {
+    if (!state.forecast || !state.areas.length) {
+      state.forecast = null;
+      setVerdict('error', '📡', 'Cannot load data', 'Check your connection and tap refresh.');
+      setStatus('');
+    }
+  } finally {
+    state.loading = false;
+    $('refresh').classList.remove('spin');
+  }
+}
+
+// ---------- settings ----------
+function fillSelect(sel, selected) {
+  sel.replaceChildren();
+  const names = state.areas.map((a) => a.name).sort((a, b) => a.localeCompare(b));
+  for (const n of names) {
+    const o = document.createElement('option');
+    o.value = n; o.textContent = n;
+    sel.appendChild(o);
+  }
+  if (selected) sel.value = selected;
+}
+
+function openSettings() {
+  if (!state.areas.length) return;
+  const p = validPlaces(state.places) ? state.places : DEFAULT_PLACES;
+  fillSelect($('sel-home'), p.home);
+  fillSelect($('sel-work'), p.work);
+  const dlg = $('settings');
+  dlg.returnValue = ''; // Review fix: so Esc is not mistaken for an old "save"
+  if (!dlg.open) dlg.showModal();
+}
+
+function wire() {
+  $('open-settings').addEventListener('click', openSettings);
+  $('refresh').addEventListener('click', () => load({ force: true }));
+  const tabs = [...document.querySelectorAll('.tabs button')];
+  const pick = (slot) => { state.slot = slot; store.set('slot', slot); render(); };
+  for (const btn of tabs) {
+    btn.addEventListener('click', () => pick(btn.dataset.slot));
+    // Review fix: tabs had no arrow-key support, keyboard and screen reader users kena left out.
+    btn.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const next = tabs[(tabs.indexOf(btn) + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      pick(next.dataset.slot);
+      next.focus();
+    });
+  }
+  // Review fix: listen to 'close', not 'submit'. Pressing Esc closes the dialog WITHOUT submit,
+  // so before this the first-run Esc left places empty and the app stuck forever. Aiyo.
+  $('settings').addEventListener('close', () => {
+    if ($('settings').returnValue === 'save') {
+      state.places = { home: $('sel-home').value, work: $('sel-work').value };
+      store.set('places', state.places);
+    } else {
+      // Esc or Cancel. Dismissing the first-run dialog counts as "keep these", so save the in-memory defaults now.
+      if (!validPlaces(state.places)) state.places = { ...DEFAULT_PLACES };
+      if (!validPlaces(store.get('places', null))) store.set('places', state.places);
+    }
+    render();
+  });
+  const geo = $('geo'); // not in the artifact version (location is blocked there)
+  if (geo) {
+    geo.addEventListener('click', () => {
+      if (!navigator.geolocation) return;
+      geo.textContent = 'Finding you…';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const a = nearest(state.areas, { latitude: pos.coords.latitude, longitude: pos.coords.longitude }, (x) => x.label_location);
+          if (a) $('sel-home').value = a.name;
+          geo.textContent = a ? `Home set to ${a.name}` : 'Use my location for Home';
+        },
+        () => { geo.textContent = 'Location blocked. Pick manually lah.'; },
+        { timeout: 8000 }
+      );
+    });
+  }
+  // Come back to the tab after a while → refresh if cache expired. Cached call is free, no rate limit worry.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+}
+
+wire();
+load();
+
+
+</script>
